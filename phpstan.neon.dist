@@ -1,0 +1,16 @@
+parameters:
+    level: 4
+    phpVersion: 80200
+    paths:
+        - src
+    excludePaths:
+        analyse:
+            - src/Mock/MockCache.php
+            - src/Mock/MockMailAdapter.php
+            - src/Mock/MockRequest.php
+    treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        -
+            message: '#BlitzPHP\\(Facades|Database)\\#'
+        -
+            message: '#Constant (TEMP_PATH|APP_PATH|APP_NAMESPACE) not found\.#'

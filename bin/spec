@@ -1,0 +1,127 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of Blitz PHP framework - Spec.
+ *
+ * (c) 2026 Dimitri Sitchet Tomkeu <devcode.dst@gmail.com>
+ *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ */
+
+if (! defined('DS')) {
+    define('DS', DIRECTORY_SEPARATOR);
+}
+
+error_reporting(E_ALL ^ E_NOTICE);
+
+define('KAHLAN_CWD', realpath(getcwd()) ?: getcwd());
+$pwd        = KAHLAN_CWD;
+$vendorName = 'vendor';
+
+if (is_file($composerPath = $pwd . DS . 'composer.json')) {
+    $composerJson = json_decode((string) file_get_contents($composerPath), true);
+    if (is_array($composerJson) && isset($composerJson['config']['vendor-dir']) && is_string($composerJson['config']['vendor-dir'])) {
+        $vendorName = $composerJson['config']['vendor-dir'];
+    }
+}
+
+$vendorPath = $pwd . DS . $vendorName;
+if (! is_file($vendorPath . DS . 'autoload.php')) {
+    $packageVendor = dirname(__DIR__) . DS . 'vendor';
+    if (is_file($packageVendor . DS . 'autoload.php')) {
+        $vendorPath = $packageVendor;
+    }
+}
+
+if (! is_file($vendorPath . DS . 'autoload.php')) {
+    echo "\033[1;31mYou need to set up the project dependencies using the following commands: \033[0m" . PHP_EOL;
+    echo 'curl -s http://getcomposer.org/installer | php' . PHP_EOL;
+    echo 'php composer.phar install' . PHP_EOL;
+    exit(1);
+}
+
+$kahlanAutoloadFile = $vendorPath . DS . 'kahlan' . DS . 'kahlan' . DS . 'autoload.php';
+if (! is_file($kahlanAutoloadFile)) {
+    fwrite(STDERR, "Unable to locate kahlan/kahlan autoloader at: {$kahlanAutoloadFile}" . PHP_EOL);
+    exit(1);
+}
+
+$autoload   = require $kahlanAutoloadFile;
+$autoloader = $autoload($vendorPath);
+
+use BlitzPHP\Spec\Spec;
+use Kahlan\Box\Box;
+use Kahlan\Cli\Kahlan;
+use Kahlan\Jit\ClassLoader;
+use Kahlan\Suite;
+
+require_once $vendorPath . DS . 'kahlan' . DS . 'kahlan' . DS . 'src' . DS . 'functions.php';
+$GLOBALS['__composer_autoload_files']['337663d83d8353cc8c7847676b3b0937'] = true;
+
+$box = \Kahlan\box('kahlan', new Box());
+
+$box->service('suite.global', fn (): Suite => new Suite());
+
+$specs = new Kahlan([
+    'autoloader' => $autoloader,
+    'suite'      => $box->get('suite.global'),
+]);
+
+\initKahlanGlobalFunctions();
+
+$hasExplicitConfig = false;
+foreach ($argv as $index => $arg) {
+    if ($index === 0) {
+        continue;
+    }
+    if ($arg === '--config' || str_starts_with($arg, '--config=')) {
+        $hasExplicitConfig = true;
+        break;
+    }
+}
+
+$useDefaultConfig = false;
+if (! $hasExplicitConfig) {
+    if (is_file($pwd . DS . 'spec-config.php')) {
+        $argv[] = '--config=spec-config.php';
+    } elseif (! is_file($pwd . DS . 'kahlan-config.php')) {
+        $useDefaultConfig = true;
+    }
+}
+
+$specs->loadConfig($argv);
+
+if ($useDefaultConfig) {
+    Spec::applyDefaults($specs, $pwd);
+}
+
+Spec::boot($specs);
+
+if ($autoloader instanceof ClassLoader) {
+    $commandLine = $specs->commandLine();
+    $autoloader->patch([
+        'include'    => $commandLine->get('include'),
+        'exclude'    => array_merge($commandLine->get('exclude'), ['Kahlan\\', 'Mockery\\', 'BlitzPHP\\Spec\\']),
+        'persistent' => $commandLine->get('persistent'),
+        'cachePath'  => rtrim((string) realpath(sys_get_temp_dir()), DS) . DS . 'kahlan',
+        'clearCache' => $commandLine->get('cc'),
+    ]);
+
+    $specs->initPatchers();
+
+    foreach ($autoloader->files() as $fileIdentifier => $file) {
+        if (! empty($GLOBALS['__composer_autoload_files'][$fileIdentifier])) {
+            continue;
+        }
+        $autoloader->loadFile($file);
+        $GLOBALS['__composer_autoload_files'][$fileIdentifier] = true;
+    }
+}
+
+error_reporting(E_ALL);
+$specs->run();
+exit($specs->status());

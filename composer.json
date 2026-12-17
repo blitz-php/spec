@@ -1,0 +1,93 @@
+{
+    "name": "blitz-php/spec",
+    "description": "Package officiel de tests unitaires et fonctionnels (BDD, HTTP, Base de données, Console, Navigateur) pour l'écosystème BlitzPHP",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "BlitzPHP",
+        "testing",
+        "spec",
+        "bdd",
+        "kahlan",
+        "mockery",
+        "http-testing",
+        "browser-testing"
+    ],
+    "authors": [
+        {
+            "name": "Dimitri Sitchet Tomkeu",
+            "email": "devcode.dst@gmail.com"
+        }
+    ],
+    "homepage": "https://github.com/blitz-php/spec",
+    "support": {
+        "issues": "https://github.com/blitz-php/spec/issues",
+        "source": "https://github.com/blitz-php/spec"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "php": "^8.2",
+        "kahlan/kahlan": "^6.1",
+        "mockery/mockery": "^1.6",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/http-server-handler": "^1.0"
+    },
+    "require-dev": {
+        "blitz-php/coding-standard": "^1.6",
+        "guzzlehttp/psr7": "^2.9",
+        "phpstan/phpstan": "^2.1"
+    },
+    "suggest": {
+        "blitz-php/database": "Requis pour les helpers de migration, seeder et base de données BlitzPHP.",
+        "blitz-php/framework": "Requis pour les tests fonctionnels HTTP et CLI d'une application BlitzPHP.",
+        "chrome-php/chrome": "Pilote Chrome/Chromium headless léger (CDP, sans WebDriver) pour les tests de navigateur réel (^1.15).",
+        "fakerphp/faker": "Requis pour la génération de données factices."
+    },
+    "bin": [
+        "bin/spec"
+    ],
+    "autoload": {
+        "psr-4": {
+            "BlitzPHP\\Spec\\": "src/"
+        },
+        "files": [
+            "src/functions.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "BlitzPHP\\Spec\\Tests\\": "spec/"
+        }
+    },
+    "scripts": {
+        "analyze": "phpstan analyse",
+        "ci": [
+            "Composer\\Config::disableProcessTimeout",
+            "@cs",
+            "@analyze",
+            "@test"
+        ],
+        "cs": "php-cs-fixer check --ansi --verbose --diff",
+        "cs:fix": "php-cs-fixer fix --ansi --verbose --diff",
+        "test": "php bin/spec",
+        "test:cov": [
+            "Composer\\Config::disableProcessTimeout",
+            "php bin/spec --coverage=3 --reporter=verbose"
+        ]
+    },
+    "scripts-descriptions": {
+        "analyze": "Lance l'analyse statique du code avec PHPStan",
+        "ci": "Exécute le style de code, l'analyse statique et les tests",
+        "cs": "Vérifie les normes de codage",
+        "cs:fix": "Corrige le style de codage",
+        "test": "Exécute la suite de tests",
+        "test:cov": "Exécute les tests avec couverture de code"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    }
+}

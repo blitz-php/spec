@@ -1,0 +1,13 @@
+* text=auto
+*.php text eol=lf
+
+/.github export-ignore
+/spec export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/kahlan-config.php export-ignore
+/spec-config.php export-ignore
+/phpstan.neon.dist export-ignore
+/phpstan-baseline.php export-ignore

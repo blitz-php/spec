@@ -1,0 +1,35 @@
+# BlitzPHP Spec
+
+Package officiel de tests unitaires et fonctionnels pour l'écosystème **BlitzPHP**, propulsé par **Kahlan** (`^6.1`) et **Mockery** (`^1.6`).
+
+## Fonctionnalités
+
+- **Socle BDD léger** : Kahlan 6.1 avec configuration automatique zéro-boilerplate (`spec-config.php`, `kahlan-config.php` ou défauts intégrés).
+- **Data Providers fluides (PR Kahlan #422)** : `withEach()`, `fwithEach()`, `xwithEach()` compatibles tableaux associatifs, générateurs/closures, scalaires et arguments nommés PHP 8+.
+- **Intégration Mockery** : `mock()`, `spy()`, `MockeryBridge::namedMock()`, `MockeryBridge::overload()`, `MockeryBridge::swap()` et vérification automatique (`Mockery::close()`) après chaque spec.
+- **Tests HTTP fonctionnels (façon Laravel)** : `http()`, `actingAs()`, `withoutMiddleware()`, `withQuery()`, `TestResponse` fluide (`assertOk()`, `assertJson()`, `assertRedirect()`, `assertRedirectToRoute()`, `assertDownload()`, `assertSessionHas()`, `assertSessionHasErrors()`, `assertSee()`, etc.) + matchers Kahlan (`toHaveStatus`, `toBeJson`, `toHaveHeader`, `toRedirectTo`, `toContainJson`, `toHaveJsonPath`).
+- **Tests Base de données** : `database()` compatible `PDO` et `BlitzPHP\Database` (`useTransactions()` avec rollback auto, `migrate()`, `refreshDatabase()`, `seed()`, `assertDatabaseHas()`, `assertDatabaseMissing()`, `assertDatabaseCount()`, `assertDatabaseEmpty()`, `assertSoftDeleted()`, `assertNotSoftDeleted()`).
+- **Tests Console / Klinge** : `cli()` + `CommandResult` (`assertExitCode()`, `assertSuccessful()`, `assertFailed()`, `assertOutputContains()`, matcher `toHaveExitCode`) et `CliOutputHelper`.
+- **Tests Navigateur réel** : `browse()` avec façade fluide Dusk/Playwright-like, serveur PHP intégré optionnel (`BuiltInServer`) et pilote CDP léger optionnel (`chrome-php/chrome`).
+- **Fakes & Voyage dans le temps** : `fakeMail()`, `fakeEvents()`, `fakeCache()`, `freezeTime()`, `travel()`, `travelBack()`.
+- **Utilitaires BlitzPHP** : `ReflectionHelper`, `NativeHeadersStack`, `MockCache`, `MockMailAdapter`, `MockRequest`, `MockCommon`.
+
+## Installation
+
+```bash
+composer require --dev blitz-php/spec
+```
+
+Pour activer les tests de navigateur réel avec Chrome/Chromium headless :
+
+```bash
+composer require --dev chrome-php/chrome
+```
+
+## Utilisation
+
+```bash
+vendor/bin/spec
+# ou dans un projet BlitzPHP :
+php klinge test
+```
