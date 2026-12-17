@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace BlitzPHP\Spec;
 
+use BlitzPHP\Spec\Config\SpecConfig;
 use BlitzPHP\Spec\Fakes\FakeMail;
 use BlitzPHP\Spec\Matchers\ToBeJson;
 use BlitzPHP\Spec\Matchers\ToContainJson;
@@ -23,6 +24,7 @@ use BlitzPHP\Spec\Matchers\ToHaveStatus;
 use BlitzPHP\Spec\Matchers\ToRedirectTo;
 use BlitzPHP\Spec\Mocking\MockeryBridge;
 use BlitzPHP\Spec\Time\TimeTraveler;
+use Closure;
 use Kahlan\Cli\Kahlan;
 use Kahlan\Filter\Filters;
 use Kahlan\Matcher;
@@ -35,7 +37,7 @@ use Kahlan\Reporter\Coverage\Driver\Xdebug;
  */
 final class Spec
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '1.1.0';
 
     private static bool $booted = false;
 
@@ -69,24 +71,27 @@ final class Spec
     }
 
     /**
-     * Applique une configuration par défaut zéro-boilerplate lorsqu'aucun fichier de config n'existe.
+     * Configure Kahlan à partir de `app/Config/spec.php` (ou des valeurs par défaut).
      */
-    public static function applyDefaults(Kahlan $kahlan, ?string $basePath = null): void
+    public static function configure(Kahlan $kahlan, string $root): void
     {
-        $root        = rtrim($basePath ?? (getcwd() ?: '.'), '\\/ ');
+        $config      = SpecConfig::load($root);
         $commandLine = $kahlan->commandLine();
-        $commandLine->option('ff', 'default', 1);
 
-        $srcDirs = [];
-        if (is_dir($root . DIRECTORY_SEPARATOR . 'src')) {
-            $srcDirs[] = $root . DIRECTORY_SEPARATOR . 'src';
-        }
-        if (is_dir($root . DIRECTORY_SEPARATOR . 'app')) {
-            $srcDirs[] = $root . DIRECTORY_SEPARATOR . 'app';
+        $commandLine->option('ff', 'default', ! empty($config['fail_fast']) ? 1 : 0);
+
+        if (is_string($config['reporter'] ?? null) && $config['reporter'] !== '') {
+            $commandLine->option('reporter', 'default', $config['reporter']);
         }
 
-        if ($srcDirs !== [] && ! $commandLine->exists('src')) {
-            $commandLine->set('src', $srcDirs);
+        $specPaths = self::resolveExistingPaths($root, $config['paths'] ?? []);
+        if ($specPaths !== []) {
+            $commandLine->option('spec', 'default', $specPaths);
+        }
+
+        $srcDirs = self::resolveExistingPaths($root, $config['src'] ?? []);
+        if ($srcDirs !== []) {
+            $commandLine->option('src', 'default', $srcDirs);
         }
 
         Filters::apply($kahlan, 'coverage', function ($next) use ($kahlan, $commandLine, $srcDirs) {
@@ -110,10 +115,49 @@ final class Spec
             return $next();
         });
 
-        $bootstrap = $root . DIRECTORY_SEPARATOR . 'spec' . DIRECTORY_SEPARATOR . 'bootstrap.php';
-        if (is_file($bootstrap)) {
-            require_once $bootstrap;
+        $bootstrap = $config['bootstrap'] ?? null;
+        if (is_string($bootstrap) && trim($bootstrap) !== '') {
+            $bootstrapPath = SpecConfig::resolvePath($root, $bootstrap);
+            if (is_file($bootstrapPath)) {
+                require_once $bootstrapPath;
+            }
         }
+
+        $build = $config['build'] ?? null;
+        if ($build instanceof Closure) {
+            $build($kahlan);
+        }
+    }
+
+    /**
+     * Applique une configuration par défaut zéro-boilerplate lorsqu'aucun fichier de config n'existe.
+     *
+     * @deprecated Utilisez {@see self::configure()} à la place.
+     */
+    public static function applyDefaults(Kahlan $kahlan, ?string $basePath = null): void
+    {
+        self::configure($kahlan, $basePath ?? (getcwd() ?: '.'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function resolveExistingPaths(string $root, mixed $paths): array
+    {
+        $resolved = [];
+
+        foreach ((array) $paths as $path) {
+            if (! is_string($path) || trim($path) === '') {
+                continue;
+            }
+
+            $candidate = SpecConfig::resolvePath($root, $path);
+            if (file_exists($candidate)) {
+                $resolved[] = $candidate;
+            }
+        }
+
+        return $resolved;
     }
 
     /**

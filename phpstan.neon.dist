@@ -8,9 +8,17 @@ parameters:
             - src/Mock/MockCache.php
             - src/Mock/MockMailAdapter.php
             - src/Mock/MockRequest.php
+        analyseAndScan:
+            - src/Commands/Generators/Views/*
+    scanDirectories:
+        - vendor/blitz-php/framework/src/Helpers
+    scanFiles:
+        - vendor/blitz-php/framework/src/Config/constants.php
     treatPhpDocTypesAsCertain: false
     ignoreErrors:
         -
             message: '#BlitzPHP\\(Facades|Database)\\#'
+            reportUnmatched: false
         -
-            message: '#Constant (TEMP_PATH|APP_PATH|APP_NAMESPACE) not found\.#'
+            message: '#Constant (TEMP_PATH|APP_PATH|APP_NAMESPACE|ROOTPATH|VENDOR_PATH|TEST_PATH|EXIT_ERROR|EXIT_SUCCESS) not found\.#'
+            reportUnmatched: false

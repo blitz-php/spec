@@ -516,7 +516,7 @@ class HttpTestClient
             $server['BLITZPHP_INPUT'] = $rawBody;
         }
 
-        if (class_exists('BlitzPHP\\Http\\ServerRequestFactory')) {
+        if (function_exists('service') && class_exists('BlitzPHP\\Http\\ServerRequestFactory')) {
             $factoryClass = 'BlitzPHP\\Http\\ServerRequestFactory';
 
             /** @var ServerRequestInterface $request */

@@ -18,8 +18,7 @@ if (! defined('DS')) {
 
 error_reporting(E_ALL ^ E_NOTICE);
 
-define('KAHLAN_CWD', realpath(getcwd()) ?: getcwd());
-$pwd        = KAHLAN_CWD;
+$pwd        = realpath(getcwd()) ?: getcwd();
 $vendorName = 'vendor';
 
 if (is_file($composerPath = $pwd . DS . 'composer.json')) {
@@ -29,7 +28,16 @@ if (is_file($composerPath = $pwd . DS . 'composer.json')) {
     }
 }
 
-$vendorPath = $pwd . DS . $vendorName;
+for ($i = 0; $i < 3; $i++) {
+    if (! is_dir($vendorPath = $pwd . DS . $vendorName)) {
+        $pwd = dirname($pwd);
+    } else {
+        break;
+    }
+}
+
+define('KAHLAN_CWD', $pwd);
+
 if (! is_file($vendorPath . DS . 'autoload.php')) {
     $packageVendor = dirname(__DIR__) . DS . 'vendor';
     if (is_file($packageVendor . DS . 'autoload.php')) {
@@ -84,19 +92,21 @@ foreach ($argv as $index => $arg) {
     }
 }
 
-$useDefaultConfig = false;
+$useConfiguredSpec = false;
 if (! $hasExplicitConfig) {
-    if (is_file($pwd . DS . 'spec-config.php')) {
-        $argv[] = '--config=spec-config.php';
-    } elseif (! is_file($pwd . DS . 'kahlan-config.php')) {
-        $useDefaultConfig = true;
+    if (is_file($pwd . DS . 'kahlan-config.php')) {
+        $argv[] = '--config=' . $pwd . DS . 'kahlan-config.php';
+    } elseif (is_file($pwd . DS . 'spec-config.php')) {
+        $argv[] = '--config=' . $pwd . DS . 'spec-config.php';
+    } else {
+        $useConfiguredSpec = true;
     }
 }
 
 $specs->loadConfig($argv);
 
-if ($useDefaultConfig) {
-    Spec::applyDefaults($specs, $pwd);
+if ($useConfiguredSpec) {
+    Spec::configure($specs, $pwd);
 }
 
 Spec::boot($specs);
