@@ -35,8 +35,12 @@
     },
     "require-dev": {
         "blitz-php/coding-standard": "^1.6",
+        "blitz-php/framework": "^1.3@dev",
         "guzzlehttp/psr7": "^2.9",
         "phpstan/phpstan": "^2.1"
+    },
+    "conflict": {
+        "blitz-php/framework": "1.2.0"
     },
     "suggest": {
         "blitz-php/database": "Requis pour les helpers de migration, seeder et base de données BlitzPHP.",
